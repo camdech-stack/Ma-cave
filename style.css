@@ -54,7 +54,7 @@ h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; m
 .stars { color: var(--accent); letter-spacing: 1px; font-size: 14px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; background: var(--autre); }
 .c-rouge { background: var(--rouge); } .c-blanc { background: var(--blanc); } .c-rose { background: var(--rose); }
-.c-effervescent { background: var(--bulles); } .c-liquoreux { background: var(--liquoreux); }
+.c-effervescent, .c-champagne { background: var(--bulles); } .c-liquoreux { background: var(--liquoreux); }
 
 .empty { text-align: center; color: var(--muted); padding: 48px 20px; }
 .empty svg { width: 40px; height: 40px; color: var(--faint); }

@@ -29,7 +29,7 @@ const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 export function styleOf(b) {
   if (b.color === 'blanc') return /chardonnay|viognier|bourgogne|meursault|pessac|boise|roussanne/.test(norm([b.grapes, b.appellation, b.name].join(' '))) ? 'blanc-rond' : 'blanc-sec';
   if (b.color === 'rose') return 'rose';
-  if (b.color === 'effervescent') return 'bulles';
+  if (b.color === 'effervescent' || b.color === 'champagne') return 'bulles';
   if (b.color === 'liquoreux') return 'doux';
   if (b.color === 'rouge') return /pinot|gamay|beaujolais|grenache|cinsault|loire|chinon|bourgueil|saumur/.test(norm([b.grapes, b.appellation, b.region].join(' '))) ? 'rouge-leger' : 'rouge-corse';
   return null;

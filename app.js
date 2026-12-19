@@ -3,7 +3,7 @@ import { settings, saveSettings, status } from './store.js';
 import { suggest, IDEAS } from './pairing.js';
 
 /* ================= utilitaires ================= */
-const COLORS = { rouge: 'Rouge', blanc: 'Blanc', rose: 'Rosé', effervescent: 'Effervescent', liquoreux: 'Liquoreux', autre: 'Autre' };
+const COLORS = { rouge: 'Rouge', blanc: 'Blanc', rose: 'Rosé', champagne: 'Champagne', effervescent: 'Effervescent', liquoreux: 'Liquoreux', autre: 'Autre' };
 const REASONS = { offerte: 'Offerte', vendue: 'Vendue', cassee: 'Cassée / bouchonnée', autre: 'Autre' };
 const YEAR = new Date().getFullYear();
 const $ = s => document.querySelector(s);
@@ -46,7 +46,7 @@ let sheet = null, F = null;
 const exits = () => store.bottles().filter(b => b.status === 'sortie');
 
 /* ================= cartes ================= */
-const thumb = b => `<div class="thumb">${b.photo ? `<img src="${b.photo}" alt="" loading="lazy">` : `<span style="color:var(--${b.color === 'rose' ? 'rose' : b.color === 'blanc' ? 'blanc' : 'rouge'})">${icon.glass}</span>`}</div>`;
+const thumb = b => `<div class="thumb">${b.photo ? `<img src="${b.photo}" alt="" loading="lazy">` : `<span style="color:var(--${{ rose: 'rose', blanc: 'blanc', champagne: 'bulles', effervescent: 'bulles', liquoreux: 'liquoreux' }[b.color] || 'rouge'})">${icon.glass}</span>`}</div>`;
 function apogee(b) {
   if (b.drinkUntil && b.drinkUntil < YEAR) return '<span class="tag warn">Apogée passée</span>';
   if (b.drinkFrom && b.drinkFrom > YEAR) return `<span class="tag">Dès ${b.drinkFrom}</span>`;
