@@ -3,7 +3,7 @@
 Application mobile (web-app installable) pour gérer sa cave à vin. **Gratuite, sans API payante.**
 
 - **Ma cave** : bouteilles groupées par emplacement/étagère, millésime, région, couleur ou « à boire ». Recherche, filtres, stats.
-- **Ajout** : fiche manuelle, photo d'étiquette facultative (vignette), quantité, emplacement, étagère, fenêtre de garde.
+- **Ajout** : choix Vin ou Champagne (champagne : maison, cuvée, NV, dosage, style), fiche manuelle, photo d'étiquette facultative (vignette), quantité, emplacement, étagère, fenêtre de garde.
 - **Sortie de cave** : bue (note, occasion, commentaires) ou non (offerte, vendue, cassée…). **Bues** : historique par mois.
 - **Dégustations** : vins bus ailleurs, avec bouton « J'en achète ».
 - **Qu'est-ce qu'on mange ?** : propose 3 bouteilles selon le plat et la maturité, avec des règles locales (aucune IA).

@@ -4,6 +4,10 @@ import { suggest, IDEAS } from './pairing.js';
 
 /* ================= utilitaires ================= */
 const COLORS = { rouge: 'Rouge', blanc: 'Blanc', rose: 'Rosé', champagne: 'Champagne', effervescent: 'Effervescent', liquoreux: 'Liquoreux', autre: 'Autre' };
+const VIN_COLORS = ['rouge', 'blanc', 'rose', 'effervescent', 'liquoreux', 'autre'];
+const DOSAGES = { 'brut-nature': 'Brut nature', 'extra-brut': 'Extra-brut', brut: 'Brut', sec: 'Sec', 'demi-sec': 'Demi-sec', doux: 'Doux' };
+const STYLES = { 'blanc-de-blancs': 'Blanc de blancs', 'blanc-de-noirs': 'Blanc de noirs', assemblage: 'Assemblage', rose: 'Rosé' };
+const kindOf = b => b.kind || (b.color === 'champagne' ? 'champagne' : 'vin');
 const REASONS = { offerte: 'Offerte', vendue: 'Vendue', cassee: 'Cassée / bouchonnée', autre: 'Autre' };
 const YEAR = new Date().getFullYear();
 const $ = s => document.querySelector(s);
@@ -16,7 +20,7 @@ const fmtMonth = d => { if (!d) return 'Sans date'; const s = dateOf(d).toLocale
 const plural = (n, w, p = w + 's') => `${n} ${n > 1 ? p : w}`;
 const stars = n => n ? '★'.repeat(n) + '<span style="opacity:.3">' + '★'.repeat(5 - n) + '</span>' : '';
 const title = b => b.name || b.producer || 'Vin sans nom';
-const sub = b => [b.name && b.producer && b.producer !== b.name ? b.producer : '', b.appellation || b.region, b.vintage].filter(Boolean).join(' · ');
+const sub = b => [b.name && b.producer && b.producer !== b.name ? b.producer : '', kindOf(b) === 'champagne' ? DOSAGES[b.dosage] : b.appellation || b.region, b.vintage || (kindOf(b) === 'champagne' ? 'Non millésimé' : '')].filter(Boolean).join(' · ');
 const toInt = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 const units = () => store.layout();
 const unitName = id => units().find(u => u.id === id)?.name || 'Emplacement supprimé';
@@ -77,7 +81,7 @@ const matches = (b, q) => !q || norm(q).split(/\s+/).every(w => norm([b.name, b.
 const bucketList = (buckets, cardFn) => buckets.map(([name, items, extra]) => `<section class="group"><div class="group-h"><h3>${esc(name)}</h3><span>${extra ?? plural(items.length, 'bouteille')}</span></div><div class="list">${items.map(cardFn).join('')}</div></section>`).join('');
 
 /* ================= vue : ma cave ================= */
-const groupKey = b => [norm(b.producer), norm(b.name), b.vintage || '', b.color, b.cellar, b.shelf || '', norm(b.position)].join('|');
+const groupKey = b => [norm(b.producer), norm(b.name), b.vintage || '', b.color, b.dosage || '', b.cellar, b.shelf || '', norm(b.position)].join('|');
 function aggregate(list) {
   const m = new Map();
   for (const b of list) { const k = groupKey(b); if (!m.has(k)) m.set(k, { rep: b, ids: [] }); m.get(k).ids.push(b.id); }
@@ -252,32 +256,44 @@ const ratingHtml = (key, val) => `<div class="rating">${[1, 2, 3, 4, 5].map(n =>
 
 function addChoice() {
   openSheet({ render: () => `${sheetHead('Ajouter')}<div class="tiles">
-    <button class="tile" data-act="add-cave"><span class="ic">${icon.box}</span><span><b>Une bouteille dans ma cave</b><span>Photo de l’étiquette (facultative), fiche et emplacement.</span></span></button>
-    <button class="tile" data-act="add-degust"><span class="ic">${icon.star}</span><span><b>Une dégustation</b><span>Un vin bu ailleurs, sans l’ajouter à ta cave.</span></span></button></div>` });
+    <button class="tile" data-act="add-vin"><span class="ic">${icon.box}</span><span><b>Un vin</b><span>Rouge, blanc, rosé… : appellation, région, cépages.</span></span></button>
+    <button class="tile" data-act="add-champagne"><span class="ic">${icon.glass}</span><span><b>Un champagne</b><span>Maison, cuvée, dosage, style — sans appellation ni région.</span></span></button>
+    <button class="tile" data-act="add-degust"><span class="ic">${icon.star}</span><span><b>Une dégustation</b><span>Un vin ou un champagne bu ailleurs, sans l’ajouter à ta cave.</span></span></button></div>` });
 }
 
 /* ---- formulaire bouteille ---- */
 function bottleForm(mode, base = {}, ids = null) {
   const u = units();
-  F = { mode, ids, name: '', producer: '', vintage: '', color: 'rouge', appellation: '', region: '', country: '', grapes: '', photo: '', price: '',
+  const kind = base.kind || (base.color ? kindOf(base) : 'vin');
+  F = { mode, ids, kind, nv: kind === 'champagne' && !!base.id && !base.vintage, dosage: '', style: '', name: '', producer: '', vintage: '', color: 'rouge', appellation: '', region: '', country: '', grapes: '', photo: '', price: '',
     drinkFrom: '', drinkUntil: '', cellar: st.cave.cellar !== 'all' ? st.cave.cellar : u[0]?.id || '', shelf: 1, position: '', qty: 1, notes: '',
     tastedAt: today(), place: '', rating: 0, ...base };
   if (ids) F.qty = ids.length;
   openSheet({ render: formHtml });
 }
 const field = (label, key, attrs = '') => `<div class="field"><label>${label}</label><input class="input" data-f="${key}" value="${esc(F[key])}" ${attrs}></div>`;
+const pills = (key, opts) => `<div class="colors">${Object.entries(opts).map(([k, l]) => `<button type="button" class="${F[key] === k ? 'on' : ''}" data-act="fset" data-k="${key}" data-v="${k}">${l}</button>`).join('')}</div>`;
+function champagneFields() {
+  return `${field('Maison', 'producer', 'placeholder="Ruinart, Bollinger, Pol Roger…"')}
+    ${field('Cuvée', 'name', 'placeholder="Brut Réserve, Grande Cuvée…"')}
+    <div class="row">${F.nv ? '<div class="field"><label>Millésime</label><div class="input" style="color:var(--muted)">Non millésimé</div></div>' : field('Millésime', 'vintage', 'inputmode="numeric" placeholder="2015"')}${field('Prix (€)', 'price', 'inputmode="decimal" placeholder="45"')}</div>
+    <div class="field"><div class="colors"><button type="button" class="${F.nv ? 'on' : ''}" data-act="fset" data-k="nv" data-v="${F.nv ? '' : '1'}">${F.nv ? '✓ ' : ''}Non millésimé (NV)</button></div></div>
+    <div class="field"><label>Dosage (sucre ajouté)</label>${pills('dosage', DOSAGES)}</div>
+    <div class="field"><label>Style</label>${pills('style', STYLES)}</div>
+    ${field('Cépages (facultatif)', 'grapes', 'placeholder="Chardonnay, pinot noir, meunier"')}`;
+}
 function formHtml() {
   const isCave = F.mode === 'cave', editing = !!F.ids || !!F.id;
   const shelves = Math.max(units().find(u => u.id === F.cellar)?.shelves || 1, +F.shelf || 0);
-  return `${sheetHead(editing ? 'Modifier' : isCave ? 'Nouvelle bouteille' : 'Nouvelle dégustation')}
+  return `${sheetHead(editing ? 'Modifier' : isCave ? (F.kind === 'champagne' ? 'Nouveau champagne' : 'Nouveau vin') : 'Nouvelle dégustation')}
     <button class="scan" data-act="photo"><span class="ph">${F.photo ? `<img src="${F.photo}" alt="">` : icon.camera}</span><span><b>${F.photo ? 'Changer la photo' : 'Photographier l’étiquette'}</b><span>Facultatif — sert de vignette</span></span></button>
-    ${field('Vin / cuvée', 'name', 'placeholder="Château Margaux"')}
+    ${F.kind === 'champagne' ? champagneFields() : `${field('Vin / cuvée', 'name', 'placeholder="Château Margaux"')}
     ${field('Producteur', 'producer', 'placeholder="Domaine, château, maison"')}
     <div class="row">${field('Millésime', 'vintage', 'inputmode="numeric" placeholder="2018"')}${field('Prix (€)', 'price', 'inputmode="decimal" placeholder="25"')}</div>
-    <div class="field"><label>Couleur</label><div class="colors">${Object.entries(COLORS).map(([k, l]) => `<button type="button" class="${F.color === k ? 'on' : ''}" data-act="fset" data-k="color" data-v="${k}"><span class="dot c-${k}"></span>${l}</button>`).join('')}</div></div>
+    <div class="field"><label>Couleur</label><div class="colors">${VIN_COLORS.map(k => `<button type="button" class="${F.color === k ? 'on' : ''}" data-act="fset" data-k="color" data-v="${k}"><span class="dot c-${k}"></span>${COLORS[k]}</button>`).join('')}</div></div>
     ${field('Appellation', 'appellation', 'placeholder="Pauillac"')}
     <div class="row">${field('Région', 'region', 'placeholder="Bordeaux"')}${field('Pays', 'country', 'placeholder="France"')}</div>
-    ${field('Cépages', 'grapes', 'placeholder="Cabernet sauvignon, merlot"')}
+    ${field('Cépages', 'grapes', 'placeholder="Cabernet sauvignon, merlot"')}`}
     ${isCave ? `<div class="section-t">Rangement</div>
       <div class="field"><label>Emplacement</label><div class="colors">${units().map(u => `<button type="button" class="${F.cellar === u.id ? 'on' : ''}" data-act="fset" data-k="cellar" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}</div></div>
       <div class="field"><label>Étagère</label><div class="shelf-pick">${Array.from({ length: shelves }, (_, i) => i + 1).map(n => `<button type="button" class="${String(F.shelf) === String(n) ? 'on' : ''}" data-act="fset" data-k="shelf" data-v="${n}">${n}</button>`).join('')}<button type="button" class="${!F.shelf ? 'on' : ''}" data-act="fset" data-k="shelf" data-v="">—</button></div></div>
@@ -295,7 +311,10 @@ function formHtml() {
 async function saveBottle() {
   const wine = { name: F.name.trim(), producer: F.producer.trim(), vintage: toInt(F.vintage), color: F.color, appellation: F.appellation.trim(), region: F.region.trim(), country: F.country.trim(), grapes: F.grapes.trim(),
     photo: F.photo, price: F.price === '' ? null : parseFloat(String(F.price).replace(',', '.')) || null, drinkFrom: toInt(F.drinkFrom), drinkUntil: toInt(F.drinkUntil), notes: F.notes.trim() };
-  if (!wine.name && !wine.producer) return toast('Indique au moins le nom du vin ou le producteur');
+  if (F.kind === 'champagne') {
+    Object.assign(wine, { kind: 'champagne', color: 'champagne', vintage: F.nv ? null : wine.vintage, dosage: F.dosage, style: F.style, appellation: 'Champagne', region: 'Champagne', country: 'France' });
+  } else Object.assign(wine, { kind: 'vin', dosage: '', style: '' });
+  if (!wine.name && !wine.producer) return toast(F.kind === 'champagne' ? 'Indique au moins la maison ou la cuvée' : 'Indique au moins le nom du vin ou le producteur');
   if (F.mode === 'cave') {
     const loc = { cellar: F.cellar || null, shelf: toInt(F.shelf), position: F.position.trim() };
     const qty = Math.max(1, toInt(F.qty) || 1);
@@ -350,7 +369,7 @@ function kv(pairs) {
 function detailHtml(items) {
   const b = items[0], ids = items.map(x => x.id).join(',');
   const hero = `<div class="detail-hero">${thumb(b)}<div><h2>${esc(title(b))}</h2><div class="meta">${esc(sub(b))}</div><span class="badge"><span class="dot c-${b.color || 'autre'}"></span>${COLORS[b.color] || 'Autre'}</span></div></div>`;
-  const wineKv = [['Appellation', esc(b.appellation)], ['Région', esc([b.region, b.country].filter(Boolean).join(', '))], ['Cépages', esc(b.grapes), true], ['Prix', b.price ? esc(b.price) + ' €' : ''], ['À boire', b.drinkFrom || b.drinkUntil ? `${b.drinkFrom || '…'} – ${b.drinkUntil || '…'}` : '']];
+  const wineKv = kindOf(b) === 'champagne' ? [['Dosage', esc(DOSAGES[b.dosage])], ['Style', esc(STYLES[b.style])], ['Cépages', esc(b.grapes), true], ['Prix', b.price ? esc(b.price) + ' €' : ''], ['À boire', b.drinkFrom || b.drinkUntil ? `${b.drinkFrom || '…'} – ${b.drinkUntil || '…'}` : '']] : [['Appellation', esc(b.appellation)], ['Région', esc([b.region, b.country].filter(Boolean).join(', '))], ['Cépages', esc(b.grapes), true], ['Prix', b.price ? esc(b.price) + ' €' : ''], ['À boire', b.drinkFrom || b.drinkUntil ? `${b.drinkFrom || '…'} – ${b.drinkUntil || '…'}` : '']];
   if (b.status === 'cave') return `${sheetHead('')}${hero}
     <span class="badge gold" style="margin:0 0 12px">${plural(items.length, 'bouteille')}${b.cellar ? ' · ' + esc(locLabel(b)) : ''}</span>
     ${kv([...wineKv, ['Précision', esc(b.position), true], ['Ajoutée le', esc(fmtDate(b.addedAt))], ['Notes', esc(b.notes), true]])}
@@ -431,11 +450,12 @@ const actions = {
   'toggle-soon': () => { st.cave.soon = !st.cave.soon; render(); },
   'toggle-degust': () => { st.bues.degust = !st.bues.degust; render(); },
   open: d => openDetail(d.ids.split(',')),
-  'add-cave': () => bottleForm('cave'),
+  'add-vin': () => bottleForm('cave'),
+  'add-champagne': () => bottleForm('cave', { kind: 'champagne', color: 'champagne' }),
   'add-degust': () => bottleForm('degust'),
   edit: d => { const ids = d.ids.split(','), b = store.get(ids[0]); bottleForm(b.status === 'cave' ? 'cave' : 'degust', b, b.status === 'cave' ? ids : null); },
   photo: () => $('#photo-input').click(),
-  fset: d => { F[d.k] = d.k === 'drunk' ? d.v === '1' : d.v; if (d.k === 'cellar') F.shelf = 1; renderSheet(true); },
+  fset: d => { F[d.k] = d.k === 'drunk' ? d.v === '1' : d.k === 'nv' ? !!d.v : d.v; if (d.k === 'cellar') F.shelf = 1; renderSheet(true); },
   step: d => { F[d.k] = Math.max(1, (toInt(F[d.k]) || 1) + +d.d); renderSheet(true); },
   rate: d => { F[d.k] = F[d.k] === +d.v ? 0 : +d.v; renderSheet(true); },
   'save-bottle': () => guard(saveBottle),
