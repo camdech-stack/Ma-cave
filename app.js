@@ -287,6 +287,7 @@ function formHtml() {
   const shelves = Math.max(units().find(u => u.id === F.cellar)?.shelves || 1, +F.shelf || 0);
   return `${sheetHead(editing ? 'Modifier' : isCave ? (F.kind === 'champagne' ? 'Nouveau champagne' : 'Nouveau vin') : 'Nouvelle dégustation')}
     <button class="scan" data-act="photo"><span class="ph">${F.photo ? `<img src="${F.photo}" alt="">` : icon.camera}</span><span><b>${F.photo ? 'Changer la photo' : 'Photographier l’étiquette'}</b><span>Facultatif — sert de vignette</span></span></button>
+    ${F.mode === 'degust' ? `<div class="field"><div class="seg"><button type="button" class="${F.kind !== 'champagne' ? 'on' : ''}" data-act="fset" data-k="kind" data-v="vin">Un vin</button><button type="button" class="${F.kind === 'champagne' ? 'on' : ''}" data-act="fset" data-k="kind" data-v="champagne">Un champagne</button></div></div>` : ''}
     ${F.kind === 'champagne' ? champagneFields() : `${field('Vin / cuvée', 'name', 'placeholder="Château Margaux"')}
     ${field('Producteur', 'producer', 'placeholder="Domaine, château, maison"')}
     <div class="row">${field('Millésime', 'vintage', 'inputmode="numeric" placeholder="2018"')}${field('Prix (€)', 'price', 'inputmode="decimal" placeholder="25"')}</div>
@@ -455,7 +456,7 @@ const actions = {
   'add-degust': () => bottleForm('degust'),
   edit: d => { const ids = d.ids.split(','), b = store.get(ids[0]); bottleForm(b.status === 'cave' ? 'cave' : 'degust', b, b.status === 'cave' ? ids : null); },
   photo: () => $('#photo-input').click(),
-  fset: d => { F[d.k] = d.k === 'drunk' ? d.v === '1' : d.k === 'nv' ? !!d.v : d.v; if (d.k === 'cellar') F.shelf = 1; renderSheet(true); },
+  fset: d => { F[d.k] = d.k === 'drunk' ? d.v === '1' : d.k === 'nv' ? !!d.v : d.v; if (d.k === 'cellar') F.shelf = 1; if (d.k === 'kind') F.color = d.v === 'champagne' ? 'champagne' : 'rouge'; renderSheet(true); },
   step: d => { F[d.k] = Math.max(1, (toInt(F[d.k]) || 1) + +d.d); renderSheet(true); },
   rate: d => { F[d.k] = F[d.k] === +d.v ? 0 : +d.v; renderSheet(true); },
   'save-bottle': () => guard(saveBottle),
